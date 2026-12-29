@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "血統スプリント",
+  "short_name": "血統スプリント",
+  "description": "血統をつないで最速のスプリンターを育てよう！",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2e8",
+  "theme_color": "#b5452f",
+  "icons": [
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
