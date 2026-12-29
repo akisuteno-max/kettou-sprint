@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血統スプリント</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2e8;--card:#fff;--ink:#17243a;--sub:#5b6678;--track:#b5452f;--field:#2f7d4f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a2a;--card:#1a273b;--ink:#eef2f8;--sub:#a6b1c4;--track:#a33f2c;--field:#4fae77}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}
+main{max-width:480px;margin:auto;padding:12px}
+h1,h2{font-family:"Dela Gothic One",system-ui,sans-serif;font-weight:400;margin:4px 0}
+h1{font-size:1.6rem}h2{font-size:1.15rem}
+section{background:var(--card);border-radius:10px;padding:12px;margin:10px 0}
+button{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:8px;padding:10px;width:100%;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--track);border-color:var(--track);color:#fff}
+button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;justify-content:space-between;gap:8px}
+.bar{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--field)}
+small{color:var(--sub)}
+#lane{position:relative;height:76px;background:var(--track);border-block:4px solid #fff;margin:8px 0;border-radius:4px}
+#lane:after{content:"";position:absolute;right:34px;top:0;bottom:0;border-left:4px dashed #fff}
+#me{position:absolute;left:0;top:14px;font-size:36px;transform:scaleX(-1)}
+.tap{height:90px;font-size:1.3rem;user-select:none}
+#face{font-size:56px;line-height:1.2}
+#call{text-align:center;font-size:1.4rem;font-weight:700;min-height:64px}
+#track{background:var(--track);border-radius:4px;border-block:3px solid #fff}
+.ln{position:relative;height:34px;border-bottom:1px solid #fff;color:#fff}
+.ln small{color:#fff;opacity:.75;position:absolute;left:34px;top:6px}
+.ln span{position:absolute;left:0;top:-2px;line-height:0}
+.f2{opacity:0}.f1{animation:f1 .24s steps(1) infinite}.f2{animation:f2 .24s steps(1) infinite}
+@keyframes f1{50%{opacity:0}}@keyframes f2{0%{opacity:0}50%{opacity:1}}
+#pad{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;background:var(--card);padding:6px 12px calc(8px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);z-index:5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pad .tap{height:80px}
+.mine{background:#0004}
+#gauge{position:relative;height:34px;background:#17243a;border:2px solid var(--ink);border-radius:4px;margin:6px 0}
+#gauge i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffd23f 50%,#2f9d5f 50%)}
+#zr{transform:scaleX(-1)}
+#gauge b{position:absolute;top:-4px;bottom:-4px;width:6px;background:#fff;box-shadow:0 0 0 1px #000}
+body{background:linear-gradient(180deg,var(--track) 0 110px,var(--bg) 110px) fixed}
+h1{color:#fff;letter-spacing:.04em}
+section{border-radius:16px;box-shadow:0 4px 14px #0002}
+button{border:1px solid #8886;border-radius:12px;box-shadow:0 2px 0 #8884}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:3px solid #2f6fd6}
+.hero{display:flex;gap:12px;align-items:center}.hero .face{background:linear-gradient(#8ecbff 70%,var(--field) 70%);border-radius:12px;padding:4px 8px 0;line-height:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{background:var(--bg);border-radius:99px;padding:1px 8px;font-size:.8rem}
+.status{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:.85rem}
+.bar{background:#8883}.bar.limit{position:relative;margin-bottom:10px}.bar.limit u{position:absolute;top:0;bottom:0;border-left:3px dashed var(--ink)}
+.alert{background:#ffd23f;color:#17243a;border-radius:12px;padding:8px 12px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);padding:6px 0}
+nav button{padding:8px 0;font-size:.85rem}nav button.on{background:var(--ink);color:var(--card)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #8884}.item button{width:96px;flex:none}
+.log{background:var(--bg);border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:.9rem}
+button.main[onclick="goWeek()"]{position:sticky;bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>血統スプリント</h1>
+<div id="app"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const KEY='kettou-sprint-v6';
+const NAMES={p:'筋力',q:'反発',r:'ストライド',s:'スピード持久',t:'技術'};
+const SONS=['大翔','蓮','陽向','湊','颯','樹','律','悠真','駿','翔'];
+const BRIDES=['さくら','結衣','葵','陽菜','凛','美月','楓','ひかり','遥','瞳'];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const $=id=>document.getElementById(id);
+let G;
+
+// ドット絵キャラ（32×48マス）
+const C=['#1e66d0','#e23b3b','#14995b','#f2a900','#7b42c9','#ffffff','#222222','#ff7ab6','#12b5c9','#f56a00'],CN=['青','赤','緑','黄','紫','白','黒','桃','水色','橙'];
+const HC=['#222222','#5a3825','#b5762c','#f2d35b','#d8d8e0','#c0392b','#2f6fd6','#2fae6a','#e86bb0','#111133','#e8792b','#7b42c9','#8fd6e8'];
+const LOOK={skin:['#ffe6d0','#ffdcc0','#f2c29b','#d79a6c','#a86b45','#7a4a2e'],build:['ほそい','ふつう','がっしり'],style:['短髪','ツンツン','マッシュ','長髪','坊主','モヒカン','寝ぐせ','七三分け','アフロ','ポニーテール','おかっぱ','ツーブロック','ドレッド','リーゼント','おだんご','センター分け'],hair:HC,brow:['ふつう','キリッ','困り','太い','細い','八の字','一本まゆ'],eye:['ぱっちり','たれ目','つり目','にっこり','丸目','細目','キラキラ','ウインク','半目','点目'],eyec:['#222222','#5a3825','#1e66d0','#14995b','#c0392b'],mouth:['にこ','まじめ','おおきく','への字','舌ぺろ','にっ','びっくり','ねこ口','口笛'],acc:['なし','メガネ','サングラス','はちまき','ほっぺ','ばんそうこう','ヘッドバンド','キャップ','ヘッドホン','マスク','そばかす'],design:['無地','たてライン','ななめ','ツートン','水玉','チェック','V字','ゼッケン','星'],wear:C,pants:C,shoes:C};
+const PART={skin:'肌',build:'体格',style:'髪型',hair:'髪色',brow:'まゆ',eye:'目',eyec:'目の色',mouth:'口',acc:'アクセ',design:'ウェアの柄',wear:'ウェア色',pants:'パンツ',shoes:'シューズ'};
+const DEF={skin:1,build:1,style:0,hair:0,brow:0,eye:0,eyec:0,mouth:0,acc:0,design:0,wear:0,pants:6,shoes:1};
+const newLook=()=>Object.fromEntries(Object.entries(LOOK).map(([k,a])=>[k,Math.floor(Math.random()*a.length)]));
+const lookOf=x=>({...DEF,...(x.me||x.ghost?G.p.look:x.look||(x.look=newLook()))});
+const GROW=[[5,3],[6,4],[6,5],[7,5],[7,6],[8,6],[8,7],[9,7],[9,8],[10,8],[10,9],[10,10],[11,10],[11,11],[12,12],[12,13],[12,14],[13,14],[13,15]];
+const body3=a=>GROW[Math.min(a,18)];
+function av(x,pose,size){
+  const a=x.age??G.p.age,baby=a<2,l=lookOf(x),skin=LOOK.skin[l.skin],hc=HC[l.hair];
+  const [th,lh]=body3(a);
+  const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const set=pose==='set',dy=set?Math.min(7,lh-2):0,hx=8+(set?5:0),hy=48-lh-th-16+dy,ty=hy+16,ly=48-lh;
+  const H=(x,y,w,h,c=hc)=>R(hx+x,hy+y,w,h,c),K='#222';
+  let head=H(1,2,14,13,skin)+H(2,15,12,1,skin)+H(0,8,1,3,skin)+H(15,8,1,3,skin);
+  const top=H(2,0,12,2)+H(1,1,14,3)+H(0,3,2,5)+H(14,3,2,3);
+  head+=[top+H(2,4,4,1),top+H(1,-2,2,3)+H(5,-4,2,5)+H(9,-3,2,4)+H(12,-2,2,3),top+H(1,4,14,3)+H(0,6,2,5),top+H(-1,4,3,14)+H(14,4,3,10)+H(3,4,6,2),H(2,1,12,2)+H(1,3,2,2)+H(13,3,2,2),H(6,-4,4,7)+H(5,-2,6,4),top+H(3,-2,3,2)+H(10,-3,2,3)+H(12,-4,2,2),top+H(2,4,5,3)+H(2,7,2,1),H(0,-4,16,9)+H(-2,-2,3,9)+H(15,-2,3,9)+H(2,-6,12,2),top+H(-3,4,4,4)+H(-4,7,3,8)+H(1,3,2,3,'#e23b3b'),
+    top+H(-1,3,3,11)+H(14,3,3,11)+H(2,4,12,2),top+H(3,-3,11,4)+H(1,3,1,4,'#888')+H(14,3,1,4,'#888'),top+[-2,0,14,16].map(i=>H(i,3,2,12)).join('')+H(3,-2,10,2),H(1,1,14,3)+H(3,-3,13,5)+H(12,-5,6,4)+H(0,3,2,5),top+H(5,-6,6,6)+H(6,-7,4,1),H(1,0,6,4)+H(9,0,6,4)+H(0,2,2,9)+H(14,2,2,9)+H(2,4,2,2)+H(12,4,2,2)][l.style];
+  const brow=[H(6,7,3,1)+H(11,7,3,1),H(6,6,2,1)+H(8,7,1,1)+H(12,7,2,1)+H(11,7,1,1),H(6,7,2,1)+H(8,6,1,1)+H(12,7,2,1)+H(11,6,1,1),H(6,6,3,2)+H(11,6,3,2),H(6,7,3,.5)+H(11,7,3,.5),H(6,7,1,1)+H(7,6,2,1)+H(11,6,2,1)+H(13,7,1,1),H(6,7,8,1)][l.brow];
+  const ec=LOOK.eyec[l.eyec],eye=x=>[H(x,9,2,3,ec)+H(x,9,1,1,'#fff'),H(x,9,2,2,ec)+H(x+2,10,1,1,K),H(x,9,2,2,ec)+H(x+2,8,1,1,K),H(x,9,2,1,K)+H(x-1,10,1,1,K)+H(x+2,10,1,1,K),H(x,9,3,3,'#fff')+H(x+1,10,2,2,ec),H(x,10,3,1,K),H(x,9,3,3,ec)+H(x,9,1,1,'#fff')+H(x+2,11,1,1,'#fff'),x<9?H(x,10,3,1,K):H(x,9,2,3,ec),H(x,9,3,1,K)+H(x,10,2,1,ec),H(x+1,10,1,1,K)][baby?8:l.eye];
+  head+=brow+eye(6)+eye(11)+H(10,11,1,2,'#c9885f');
+  const M='#a8332f';
+  head+=[H(8,14,4,1,M)+H(7,13,1,1,M)+H(12,13,1,1,M),H(8,14,4,1,K),H(8,13,4,3,M)+H(9,13,2,1,'#fff'),H(8,13,4,1,M)+H(7,14,1,1,M)+H(12,14,1,1,M),H(8,14,4,1,M)+H(10,15,2,1,'#ff7f8f'),H(7,13,6,2,'#fff')+H(7,15,6,1,M),H(9,13,2,3,M),H(8,13,1,1,M)+H(9,14,1,1,M)+H(10,13,1,1,M)+H(11,14,1,1,M)+H(12,13,1,1,M),H(10,13,2,2,M)][baby?2:l.mouth];
+  head+=['',H(5,8,5,1,K)+H(5,12,5,1,K)+H(5,9,1,3,K)+H(9,9,1,3,K)+H(10,8,5,1,K)+H(10,12,5,1,K)+H(14,9,1,3,K)+H(2,9,3,1,K),H(4,8,11,1,K)+H(5,9,4,3,K)+H(10,9,4,3,K),H(1,4,14,2,'#e23b3b')+H(-2,5,3,1,'#e23b3b')+H(-3,7,2,1,'#e23b3b'),H(3,12,2,2,'#ff9a9a')+H(14,12,1,2,'#ff9a9a'),H(3,12,3,2,'#e8b98a')+H(4,12,1,2,'#fff'),H(1,3,14,2,'#fff'),H(1,-2,14,6,'#1e66d0')+H(12,3,7,2,'#1e66d0'),H(0,-3,16,2,K)+H(-2,6,3,6,'#e23b3b')+H(15,6,3,6,'#e23b3b'),H(5,12,10,4,'#eee'),[[4,11],[6,12],[13,11],[15,12]].map(([i,j])=>H(i,j,1,1,'#b5762c')).join('')][a<6?0:l.acc];
+  // 赤ちゃんはうぶ毛・ほっぺ・おしゃぶり
+  if(baby)head=H(1,2,14,13,skin)+H(2,1,12,1,skin)+H(2,15,12,1,skin)+H(0,8,1,3,skin)+H(15,8,1,3,skin)+(a?H(4,0,9,2)+H(6,2,3,2):H(8,-2,2,3)+H(10,-2,2,1))+eye(5)+eye(11)+H(3,12,3,2,'#ff9a9a')+H(13,12,3,2,'#ff9a9a')+(a?H(8,13,4,2,'#a8332f')+H(9,13,1,1,'#fff'):H(7,12,6,4,'#ffd23f')+H(9,13,2,2,'#f56a00'));
+  else if(a>=25)head+=[6,8,11,13].map(i=>H(i,15,1,1,'#8a6a55')).join('');
+  if(a>=3&&a<6&&!l.acc)head+=H(1,-2,14,4,'#ffd23f')+H(-1,2,18,1,'#ffd23f');
+  const hs=1.32-Math.min(a,18)*.022;
+  head=`<g transform="translate(${hx+8} ${hy+16}) scale(${hs}) translate(${-hx-8} ${-hy-16})">${head}</g>`;
+  const tw=6+Math.min(a,15)*2/15+l.build*2+(x.me&&G.p.stats.p>80?2:0),tx=16-tw/2+(set?3:0),aw=2+l.build;
+  const wc=a<3?'#fff':C[l.wear],alt=C[(l.wear+5)%10];
+  let body=R(tx,ty,tw,th,wc);
+  if(a>=3)body+=['',R(tx+tw/2-1,ty,2,th,alt),[0,1,2,3,4].map(i=>R(tx+i*tw/5,ty+i*th/8,tw/5,2,alt)).join(''),R(tx,ty+th/2,tw,th/2,alt),[1,5,9].map(i=>R(tx+i%tw,ty+1+i*.7,2,2,alt)).join(''),R(tx,ty+2,tw,2,alt)+R(tx,ty+6,tw,2,alt)+R(tx+2,ty,2,th,alt),R(tx+1,ty,2,3,alt)+R(tx+tw-3,ty,2,3,alt)+R(tx+tw/2-1,ty+3,2,2,alt),R(tx+1,ty+2,tw-2,5,'#fff')+R(tx+tw/2-.5,ty+3,1,3,'#222'),R(tx+tw/2-1,ty+1,2,6,alt)+R(tx+tw/2-3,ty+3,6,2,alt)][l.design]+R(tx,ty+th-4,tw,4,C[l.pants]);
+  const leg=(x,lift)=>R(x,ly+dy,2+l.build,lh-dy-lift,skin)+R(x,46-lift,6,2,C[l.shoes]);
+  const arm=(x,up)=>R(x,ty+1-up,aw,th*.45,wc)+R(x,ty+1-up+th*.45,aw,th*.4,skin);
+  const frames=pose==='run'
+    ?`<g class="f1">${arm(tx-aw-1,1)}${leg(7,Math.min(5,lh-2))}${leg(21,0)}${body}${arm(tx+tw+1,0)}</g><g class="f2">${arm(tx-aw,0)}${leg(12,0)}${leg(17,Math.min(3,lh-2))}${body}${arm(tx+tw,2)}</g>`
+    :leg(set?7:11,0)+leg(18,0)+body+arm(tx-aw,0)+arm(tx+tw,0);
+  if(x.girl){
+    head+=[5,8,10,13].map(i=>H(i,8,1,1,'#222')).join('')+H(12,-1,3,3,'#ff5c93')+H(16,-1,3,3,'#ff5c93')+H(15,0,1,1,'#fff');
+    body+=R(tx-1,ty+th-5,tw+2,3,C[l.pants])+R(tx-2,ty+th-2,tw+4,3,C[l.pants]);
+  }
+  // 0〜1歳はおすわり、ロンパースとよだれかけ
+  const sit=`<g transform="translate(0 2)">${R(5,43,8,3,skin)+R(19,43,8,3,skin)+R(3,42,3,4,skin)+R(26,42,3,4,skin)+R(tx,ty,tw,th,'#bfe3ff')+R(tx,ty+th-3,tw,3,'#fff')+R(tx+tw/2-3,ty,6,3,'#fff')+arm(tx-aw,0)+arm(tx+tw,0)}</g>`;
+  if(a===2)body+=R(tx+1,ty+1,1,th-4,'#fff')+R(tx+tw-2,ty+1,1,th-4,'#fff');
+  if(a>=6&&a<12)body+=R(tx+1,ty+2,3,2,'#fff');
+  if(a>=12&&a<15)body+=R(tx,ty,2,th-4,'#fff');
+  if(a>=18)body+=R(tx+1,ty+1,tw-2,1,'#ffd23f');
+  // 赤ちゃんのハイハイ
+  const hand=(x,d)=>R(x+d,42,3,6,skin),knee=(x,d)=>R(x+d,43,5,3,skin)+R(x+d-3,45,4,3,skin);
+  const onesie=R(4,37,17,7,'#bfe3ff')+R(4,37,5,7,'#fff');
+  const crawl=`<g class="f1">${knee(7,2)}${hand(17,-1)}${onesie}${knee(5,-1)}${hand(20,2)}</g><g class="f2">${knee(7,-1)}${hand(17,2)}${onesie}${knee(5,2)}${hand(20,-1)}</g>`;
+  if(baby&&pose)head=`<g transform="translate(9 3)">${head}</g>`;
+  return `<svg viewBox="0 0 32 48" height="${size}" shape-rendering="crispEdges" style="overflow:visible;opacity:${x.ghost?.5:1}">${baby?(pose?crawl:sit):frames}${head}</svg>`;
+}
+// キャラメイクは生まれた時だけ
+function maker(){
+  const p=G.p,l=p.look={...DEF,...p.look};
+  $('app').innerHTML=`<section><h2>キャラメイク</h2><p><small>決められるのは生まれた今だけ。どんな大人になるかはお楽しみ。</small></p>
+  ${p.mom?`<p style="text-align:center">お母さん：${p.mom.name}さん<br>${av({girl:1,look:p.mom.look,age:22},'',96)}</p>`:''}
+  <div style="text-align:center">${av({me:1,age:0},'',150)} → ${av({me:1,age:20},'',192)}</div>
+  <label class="row">名前 <input id="nm" value="${p.name}" maxlength="8" style="flex:1;font:inherit" onchange="rename(this.value)"></label>
+  ${Object.entries(PART).map(([k,n])=>`<div class="row" style="align-items:center;margin:4px 0"><span style="width:7em">${n}</span><button style="width:48px;padding:4px" onclick="setPart('${k}',-1)">◀</button><span style="flex:1;text-align:center">${LOOK[k]===C?CN[l[k]]:['skin','hair','eyec'].includes(k)?`<span style="display:inline-block;width:40px;height:18px;background:${LOOK[k][l[k]]};border:1px solid var(--ink)"></span>`:LOOK[k][l[k]]}</span><button style="width:48px;padding:4px" onclick="setPart('${k}',1)">▶</button></div>`).join('')}
+  <p><button onclick="G.p.look=newLook();maker()">おまかせ</button></p><button class="main" onclick="G.p.made=true;render()">この子で決定</button></section>`;
+  save();
+}
+function setPart(k,v){const n=LOOK[k].length;G.p.look[k]=((G.p.look[k]+v)%n+n)%n;maker()}
+function rename(v){G.p.name=v.replace(/[<>&"']/g,'').trim()||G.p.name;maker()}
+
+function child(talent,gen,legacy){
+  const stats={};for(const k in NAMES)stats[k]=1+legacy;
+  return {v2:1,dw:0,gen,name:pick(SONS),age:0,talent,stats,fatigue:0,best:null,fame:0,look:newLook(),injury:0,week:0,pending:{p:0,q:0,r:0,s:0,t:0},chosen:-1,path:{name:'おうち',gain:1,tire:1},qual:false,champ:false,log:'元気な男の子が生まれた！'};
+}
+function newGame(){
+  const t={};for(const k in NAMES)t[k]=Math.round(rnd(55,70));
+  G={p:child(t,1,0),family:[],record:null};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function load(){try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!G)newGame()}
+
+// 年齢による伸びやすさ（技術は小学生、筋力は中高生〜が伸びる）
+const ageK=(a,k)=>(a<3?.4:a<6?.6:a<9?.9:a<13?1.2:a<18?1.25:a<23?1:a<28?.8:.45)*(k==='t'&&a>=6&&a<13?1.3:k==='p'&&a>=13&&a<23?1.25:1);
+const STD=[3.3,9.6,12,14,16,18.5,21,23.5,26.5,30,34,38,44,50,55,59,62,64,65];
+const weight=p=>STD[Math.min(p.age,18)]+(p.dw||0);
+function migrate(){
+  const p=G.p;G.money=G.money||0;if(p.v2)return;p.v2=1;
+  for(const k in NAMES)p.talent[k]=Math.min(100,p.talent[k]+25);
+  p.dw=p.age>=15?(p.wt??65)-65:0;p.spike=0;delete G.brides;
+}
+const power=p=>p.stats.p*.25+p.stats.q*.25+p.stats.r*.2+p.stats.s*.1+p.stats.t*.2;
+const baseTime=p=>Math.min(22,(8.2+200/(power(p)+14))*(1+Math.max(0,15-p.age)*.022));
+const stage=a=>a<3?['👶','赤ちゃん']:a<6?['🧒','幼児']:a<12?['👦','小学生']:a<15?['🧑','中学生']:a<18?['🏃','高校生']:['🏃‍♂️','大人'];
+const month=w=>(w+3)%12+1;
+// id:[名前, 種類, 伸びる能力の配分, 疲労]
+const CAT={J:'ジャンプ',W:'筋トレ',R:'走る練習',D:'ドリル',Z:'休養',B:'アルバイト'};
+const EX={
+ rj:['リバウンドジャンプ','J',{q:.7,r:.3},14],dj:['ドロップジャンプ','J',{q:1},22],bd:['バウンディング','J',{r:.8,q:.2},18],hp:['ホッピング','J',{q:.6,r:.4},12],
+ sq:['スクワット','W',{p:1},22],pc:['パワークリーン','W',{p:.7,q:.3},20],ht:['ヒップスラスト','W',{p:1},15],sl:['スレッド走','W',{p:.8,r:.2},18],
+ d30:['30mダッシュ','R',{q:.6,p:.4},14],fly:['助走つき走','R',{r:.6,q:.4},15],hill:['坂ダッシュ','R',{p:.5,r:.5},18],m150:['150m走','R',{s:.8,q:.2},18],m200:['200m走','R',{s:1},24],tmp:['テンポ走','R',{s:.7,t:.3},12],
+ as:['Aスキップ','D',{t:1},6],mh:['ミニハードル走','D',{t:.7,q:.3},10],st:['スタート練習','D',{t:.8,p:.2},12],am:['腕振りドリル','D',{t:1},5],
+ k1:['鬼ごっこ','R',{q:.5,s:.5},12],k2:['ボール遊び','J',{q:.5,r:.5},10],k3:['まねっこ体操','D',{t:1},6],k4:['すもうごっこ','W',{p:1},12],
+ full:['完全休養','Z',45,1.25],nap:['昼寝','Z',.15,1],care:['ストレッチ・ケア','Z',.12,1.1],jog:['軽いジョグ','Z',.07,1.15]
+};
+const ADD={J:'tj:タックジャンプ:q7r3:16|hj:ハードルジャンプ:q8p2:18|bx:ボックスジャンプ:p5q5:15|sj:片脚ジャンプ:q6r4:17|lj:立ち幅跳び:p6r4:12|rp:なわとび:q6s4:10',
+W:'dl:デッドリフト:p9r1:22|bs:ブルガリアンスクワット:p7r3:19|lg:ランジ:p6r4:15|cr:カーフレイズ:q7p3:10|nh:ノルディックハム:p6s4:18|co:体幹トレーニング:t6p4:9',
+R:'f60:60m走:q4r6:17|w100:100m流し:r5t5:11|tw:タイヤ引き走:p7r3:19|m300:300m走:s9r1:26',
+D:'bk:Bスキップ:t8r2:6|sd:サイドステップ:t6q4:7|ws:壁押しドリル:t7p3:7|ld:ラダー:t6q4:8|hw:ハードルまたぎ:t8r2:5|bt:バトン練習:t10:8'};
+const KIDS={J:'かえるジャンプ|けんけんぱ|トランポリン|大なわ|川とびごっこ|うさぎ跳び|ジャンプタッチ|島わたり|段差ぴょん',
+W:'うんてい|木のぼり|手押し車|つなひき|くまさん歩き|鉄棒ぶらさがり|砂山づくり|雑巾がけ|おんぶ歩き',
+R:'しっぽ取り|かけっこ|リレーごっこ|坂のぼり|サッカー遊び|だるまさん|公園一周|犬と追いかけっこ|しっぽ鬼',
+D:'ダンス|忍者ごっこ|平均台|片足立ち|スキップ遊び|ラジオ体操|フープくぐり|ゴム跳び|マット運動'};
+for(const c in ADD)for(const e of ADD[c].split('|')){const [id,name,w,f]=e.split(':');EX[id]=[name,c,Object.fromEntries([...w.matchAll(/([pqrst])(\d+)/g)].map(m=>[m[1],m[2]/10])),+f]}
+for(const c in KIDS){const base={J:{q:.6,r:.4},W:{p:1},R:{q:.5,s:.5},D:{t:1}}[c];let n=Object.keys(EX).filter(k=>k[0]==='k'&&EX[k][1]===c).length;KIDS[c].split('|').forEach((name,i)=>{if(n<10){EX['k'+c+i]=[name,c,base,c==='D'?6:11];n++}})}
+const HOURS={sq:2,dl:2,pc:2,sl:2,tw:2,bd:2,m200:2,m300:2,tmp:2,kW1:2,kR6:2};
+for(const c of 'JWRD')Object.keys(EX).filter(k=>k[0]==='k'&&EX[k][1]===c).forEach((k,i)=>EX[k][3]=(c==='D'?3:7)+i);
+for(const k in EX)if(EX[k][1]!=='Z')EX[k][4]=HOURS[k]||1;
+Object.assign(EX,{yn:['新聞配達','B',{},8,1,1200],yc:['コンビニ','B',{},6,2,2400],ym:['引っ越し作業','B',{},14,3,5400],yt:['家庭教師','B',{},3,3,4500]});
+const ids=p=>Object.keys(EX).filter(k=>EX[k][1]==='B'?p.age>=(k==='yt'?18:16):EX[k][1]==='Z'||(k[0]==='k')===(p.age<6));
+const DAYS=['月','火','水','木','金','土','日'];
+const PLAN=()=>[[],[],[['full',0]],[],[],[['care',60]],[['full',0]]];
+const cap=(p,i=G.sel||0)=>p.age<3?60:(p.age<6?60:p.age<12?120:p.age<18?180:300)+(weekend(i)?240:0);
+const mins=d=>d.reduce((a,e)=>a+e[1],0);
+const isRest=d=>d.every(e=>EX[e[0]][1]==='Z');
+function recover(d){let used=0,r=0;d.forEach(([k,m])=>{if(k==='full'||EX[k][1]!=='Z')return;const full=Math.max(0,Math.min(m,120-used));r+=EX[k][2]*(full+(m-full)/2);used+=m});return r}
+const len=k=>k==='full'?0:(EX[k][4]||1)*60;
+const fit=(d,i)=>{let u=0;return d.filter(e=>EX[e[0]]&&(u+=len(e[0]))<=cap(G.p,i)).map(e=>[e[0],len(e[0])])};
+const plan=()=>{if(!G.plan){G.plan=PLAN();G.auto=false}G.plan=G.plan.map(fit);if(G.plan.length<7)G.plan.push([['full',0]]);return G.plan};
+const weekend=i=>i>4;
+// [進路名, 説明, 練習効果, 疲れやすさ]
+const PATHS={
+  6:[['地域の遊び中心','のびのび。疲れにくい',1,.7],['陸上クラブ','効果アップ',1.2,1]],
+  12:[['公立中の陸上部','バランス型',1,.85],['強豪私立中','伸びるが疲れやすい',1.25,1.2]],
+  15:[['地元の高校','自分のペース',1,.8],['スポーツ推薦の強豪校','伸びるが疲れやすい',1.3,1.25],['進学校','練習は少なめ・名声+3',.85,.7]],
+  18:[['大学の陸上部','バランス型',1.1,.9],['実業団','安定して強くなる',1.2,1],['プロ','効果大・負担大',1.4,1.35]],
+  22:[['実業団','安定',1.1,.9],['プロ','効果大・負担大',1.35,1.3],['コーチ兼選手','名声+10・練習少なめ',.9,.6]]
+};
+function choose(i){
+  const p=G.p,c=PATHS[p.age][i];
+  p.path={name:c[0],gain:c[2],tire:c[3]};p.chosen=p.age;
+  if(c[0]==='進学校')p.fame+=3;
+  if(c[0]==='コーチ兼選手')p.fame+=10;
+  p.log=`「${c[0]}」の道を選んだ。`;render();
+}
+// 月〜土（と大会のない日曜）を計算する。real=true でケガの判定あり
+function week(p,days,real){
+  const base=p.age<6?3:p.age<12?7:p.age<18?12:p.age<28?9:3;
+  const x={stats:{...p.stats},pending:{...p.pending},f:p.fatigue,injury:p.injury||0,sharp:p.sharp??50,dw:p.dw||0,money:0,daily:[],log:[],bad:0,same:0};
+  let last='',streak=0,rested=false;
+  days.forEach((list,i)=>{
+    const hurt=x.injury>0;if(hurt)x.injury--;
+    const d=hurt?[]:list, train=d.filter(e=>EX[e[0]][1]!=='Z');
+    let note;
+    if(train.length){
+      const done=[];let bad=false,used=0;
+      train.forEach(([k,min])=>{
+        let eff=0;for(let t=0;t<min;t+=15){eff+=(used<60?1:used<120?.6:.4)/2;used+=15}
+        const [,cat,w,tire,hours,yen]=EX[k];
+        if(cat==='B'){x.money+=yen;x.f=Math.min(100,x.f+Math.round(tire*hours));return}
+        streak=cat===last?streak+1:0;last=cat;if(streak)x.same++;
+        let m=eff*Math.max(.34,.7**streak)*(x.f>50?Math.max(.5,1-(x.f-50)/100):1);
+        const v=combo(done,cat)[0];m*=v;if(v<.81)bad=true;
+        
+        done.push(cat);
+        if(cat==='R'&&k!=='tmp'&&k!=='m200')x.sharp=Math.min(100,x.sharp+min/5);
+        if(p.age>=15)x.dw=Math.max(-8,Math.min(15,x.dw+(cat==='W'?.15:cat==='R'?-.08:0)*min/30));
+        for(const a in w){const g=Math.max(0,Math.min(1,(p.talent[a]-x.stats[a])/(p.talent[a]*.3)))*ageK(p.age,a)*(p.protein&&(a==='p'||a==='q')?1.15:1)*.12*p.path.gain*w[a]*(.4+tire/25)*m;x.stats[a]+=g*.25;x.pending[a]+=g*.75}
+        x.f=Math.min(100,x.f+Math.round(tire*p.path.tire*.45*min/60));
+      });
+      if(bad)x.bad++;
+      x.restNote=d.filter(e=>EX[e[0]][1]==='Z').map(([k,m])=>`→${EX[k][0]}${m}分`).join('');
+      note=train.map(([k,min])=>`${EX[k][0]}${min}分`).join('→');
+      if(real&&x.f>=75&&Math.random()<(x.f-70)/80*(bad?1.5:1)){
+        const [hurtName,n]=pick([['太ももの張り',3],['太ももの張り',3],['足首の捻挫',9],['ふくらはぎの肉離れ',10],['すねの痛み',10],['腰痛',7],['かかとの腱の炎症',12],['太ももの肉離れ',16]]);x.injury=n;note+=`　💥${hurtName}（${n}日離脱）`;
+      }
+      x.f=Math.max(0,x.f-Math.round(recover(d)));note+=x.restNote;
+    }else{
+      const full=!d.length||d[0][0]==='full';
+      const name=full?'完全休養':d.map(([k,m])=>`${EX[k][0]}${m}分`).join('→');
+      const rec=full?45:Math.round(15+recover(d)),mult=full?1.25:Math.max(...d.map(e=>EX[e[0]][3]));
+      rested=true;last='';
+      x.f=Math.max(0,x.f-rec);
+      for(const n in NAMES){x.stats[n]+=x.pending[n]*mult;x.pending[n]=0}
+      note=hurt?'ケガで休み':name;
+    }
+    x.f=Math.max(0,x.f-5);x.sharp=Math.max(0,x.sharp-3);x.daily.push(x.f);x.log.push(`${DAYS[i]}：${note}`);
+  });
+  for(const n in NAMES)x.stats[n]=Math.min(x.stats[n],Math.max(p.talent[n],p.stats[n]));
+  if(!rested&&days.length>1)for(const n in NAMES)x.pending[n]*=.5;
+  return x;
+}
+function apply(x){const p=G.p;p.stats=x.stats;p.pending=x.pending;p.fatigue=x.f;p.injury=x.injury;p.sharp=x.sharp;p.dw=x.dw;G.money=(G.money||0)+x.money}
+function pickDay(i){G.sel=i;G.picking=false;render()}
+// 選んだ順に並ぶ。休養は1日1つで単独
+function add(k){
+  G.picking=false;
+  const d=plan()[G.sel||0];
+  if(k==='full')d.splice(0,d.length,[k,0]);
+  else{if(d.length&&d[0][0]==='full')d.length=0;if(cap(G.p)-mins(d)>=len(k))d.push([k,len(k)])}
+  render();
+}
+function drop(i){plan()[G.sel||0].splice(i,1);render()}
+const value=x=>Object.keys(NAMES).reduce((a,k)=>a+x.stats[k]+x.pending[k]*.8,0);
+// たくさんの組み合わせを試して、いちばん良い1週間を選ぶ
+function best(focus){
+  const p=G.p,all=ids(p).filter(k=>!'ZB'.includes(EX[k][1])),any=a=>a[Math.floor(Math.random()*a.length)];
+  let top=-1e9,win;
+  const score=c=>{const x=week(p,meet(p)?c.slice(0,6):c,false),m=Math.max(...x.daily);return value(x)+(focus?3*(x.stats[focus]+x.pending[focus]):0)-Math.max(0,m-70)*.5-x.f*.01};
+  const pad=(d,i)=>{const r=cap(p,i)-mins(d);if((d[0]&&d[0][0]==='full')||r<=0)return d;return [...d,...Array(Math.min(2,r/60)).fill().map(()=>[any(['nap','care']),60])]};
+  const train=d=>{const out=[],goal=cap(p,d)-(Math.random()<.5?60:120);let u=0;for(let n=0;n<20&&u<Math.max(60,goal);n++){const k=any(all);if(u+len(k)<=cap(p,d)){out.push([k,len(k)]);u+=len(k)}}return out};
+  let cur=PLAN();
+  for(let i=0;i<4000;i++){
+    const c=(i%800?(win||cur):cur).map(d=>[...d]),d=Math.floor(Math.random()*(meet(p)?6:7));
+    c[d]=Math.random()<.2?[any([['full',0],['jog',60],['care',60]])]:train(d);
+    c[d]=pad(c[d],d);
+    const v=score(c);if(v>top){top=v;win=c}
+  }
+  G.plan=win.map(pad);G.focus=focus;G.auto=true;render();
+}
+function goWeek(){
+  const p=G.p,m=meet(p),days=m?plan().slice(0,6):plan(),x=week(p,days,true),k=judge(days,week(p,days,false))[0];
+  boost(x,k);apply(x);
+  if(k==='SSS')title('理論値メニュー達成');
+  p.log=`監督の評価 ${k}（伸び×${MULT[k]}）<br>`+x.log.join('<br>');
+  if(m)p.sunday=true;else advance();
+  render();
+}
+function skipMeet(){const p=G.p;apply(week(p,[[]],false));p.sunday=false;p.log='日曜は休んだ。';advance();render()}
+function graph(d){
+  return `<svg viewBox="0 0 320 130" width="100%" role="img" aria-label="曜日ごとの疲労の予想">
+  ${d.map((v,i)=>`<rect x="${i*45+10}" y="${110-v}" width="28" height="${v}" fill="${v>75?'var(--track)':'var(--field)'}"/><text x="${i*45+24}" y="${105-v}" text-anchor="middle" font-size="11" fill="currentColor">${v}</text><text x="${i*45+24}" y="126" text-anchor="middle" font-size="12" fill="currentColor">${DAYS[i]}</text>`).join('')}
+  <line x1="0" x2="320" y1="35" y2="35" stroke="var(--track)" stroke-dasharray="4"/></svg>`;
+}
+const MULT={D:.8,C:.88,B:.95,A:1,S:1.15,SS:1.3,SSS:1.6};
+const GOLD=[['as','rj'],['sq'],['full'],['mh','fly'],['pc'],['st','m150'],['full']].map(d=>d.map(k=>[k,len(k)]));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function checks(days,x){
+  const c=days.map(d=>isRest(d)?[]:d.map(e=>EX[e[0]][1]));
+  return [['休養が2日以上',days.filter(isRest).length>=2],['弱くなる順番がない',!x.bad],['疲労がずっと60以下',Math.max(...x.daily)<=60],
+    ['同じ種類が続かない',!x.same],['強くなる順番が3日以上',c.filter(d=>d.some((k,i)=>combo(d.slice(0,i),k)[0]>1)).length>=3],
+    ['走る・跳ぶ・筋トレ・ドリルを全部やる',['R','J','W','D'].every(k=>c.some(d=>d.includes(k)))],['金曜か土曜に休む',isRest(days[4])||isRest(days[5])]];
+}
+function judge(days,x){
+  const top=Math.max(...x.daily),n=checks(days,x).filter(c=>c[1]).length;
+  if(G.p.age>=6&&days.every((d,i)=>same(d,GOLD[i])))return ['SSS','理論値！完璧なメニューです'];
+  if(top>=75)return ['D','疲労がケガ注意の線に届きます'];
+  if(!days.some(isRest))return ['D','休養がなく、蓄積が半分消えます'];
+  if(days.filter(d=>!isRest(d)).length<3)return ['C','練習する日が3日より少なめです'];
+  if(G.auto)return ['A','おすすめメニューはA止まり。「全部消す」から自分で組むとS以上を狙えます'];
+  if(n===7)return ['SS','かなり良い組み立てです'];
+  if(n===6)return ['S','上手な組み立てです'];
+  if(n>=4)return ['B','あと少しでSに届きます'];
+  return ['C','下のチェックを増やしましょう'];
+}
+function boost(x,k){const p=G.p,m=MULT[k];for(const a in NAMES){x.stats[a]=Math.min(Math.max(p.talent[a],p.stats[a]),p.stats[a]+(x.stats[a]-p.stats[a])*m);x.pending[a]*=x.pending[a]>p.pending[a]?m:1}return x}
+function clearPlan(){G.plan=[[],[],[],[],[],[],[]];G.auto=false;render()}
+function copyPrev(){const i=G.sel||0;if(i){plan()[i]=plan()[i-1].map(e=>[...e]);let o=mins(plan()[i])-cap(G.p,i);while(o>0){const d=plan()[i],e=d[d.length-1],c=Math.min(o,e[1]);e[1]-=c;o-=c;if(!e[1])d.pop()}}render()}
+function keepPlan(){G.slot={plan:JSON.stringify(plan()),auto:!!G.auto};G.p.log='今のメニューを保存した。';render()}
+function usePlan(){if(!G.slot)return;G.plan=JSON.parse(G.slot.plan);G.auto=G.slot.auto;render()}
+function planner(p,m){
+  const days=m?plan().slice(0,6):plan(),x=week(p,days,false),sel=G.sel||0,d=plan()[sel],top=Math.max(...x.daily);
+  if(G.picking){
+    const done=isRest(d)?[]:d.map(e=>EX[e[0]][1]);
+    return `<h2>${DAYS[sel]}曜 ${done.length+1}番目の練習を選ぶ</h2><button onclick="closeMenu()">もどる</button>
+    ${Object.entries(CAT).filter(([c])=>ids(p).some(k=>EX[k][1]===c)).map(([c,label])=>{const [v]=combo(done,c);return `<p style="margin:10px 0 4px"><b>${label}</b> ${c!=='Z'&&v!==1?`<b style="color:var(${v>1?'--field':'--track'})">${v>1?'▲強化':'▼弱化'} ×${v.toFixed(2)}</b>`:''}</p>${ids(p).filter(k=>EX[k][1]===c).map(k=>`<button style="margin-bottom:4px;text-align:left" onclick="add('${k}')">${EX[k][0]}<br><small>${c==='B'?`${EX[k][4]}時間・¥${EX[k][5]}・疲労+${EX[k][3]*EX[k][4]}`:c==='Z'?(k==='full'?'1日休む・疲労-45・蓄積×1.25':`1時間で疲労-${Math.round(EX[k][2]*60)}（2時間超は半分）・休養日の蓄積×${EX[k][3]}`):Object.keys(EX[k][2]).map(a=>NAMES[a]).join('・')+`／${EX[k][4]}時間・疲労+${Math.round(EX[k][3]*p.path.tire*.45*EX[k][4])}・伸び${((.4+EX[k][3]/25)*EX[k][4]).toFixed(1)}`}</small></button>`).join('')}`}).join('')}`;
+  }
+  const rests=days.filter(isRest).length;
+  const rank=judge(days,x),marks=checks(days,x);boost(x,rank[0]);
+  let t=startMin();const done=[];
+  const list=d.map(([k,min],i)=>{
+    const [name,c]=EX[k],[v,why]=combo(done,c);if(t<900&&t+min>780)t=900;const from=hm(t);t+=min;done.push(c);
+    return `<div style="border:1px solid var(--sub);border-radius:8px;padding:6px;margin-bottom:6px">
+    <div class="row"><b>${min?`${from}〜${hm(t)} `:''}${name}</b><button style="width:40px;padding:0" onclick="drop(${i})">✕</button></div>
+    ${why?`<small style="color:var(${v>1?'--field':'--track'});font-weight:700">${v>1?'▲':'▼'} ${why} ×${v.toFixed(2)}</small>`:''}
+</div>`;
+  }).join('');
+  return `<h2>今週の練習メニュー</h2>
+  <p><select id="focus" style="font:inherit;padding:6px"><option value="">バランス重視</option>${Object.entries(NAMES).map(([k,n])=>`<option value="${k}" ${G.focus===k?'selected':''}>${n}重視</option>`).join('')}</select> <button onclick="best($('focus').value)">おすすめで1週間を組む</button></p>
+  <div style="display:flex;gap:4px">${plan().map((a,i)=>`<button style="padding:6px 0;${i===sel?'background:var(--ink);color:var(--card)':''}" onclick="pickDay(${i})">${DAYS[i]}<br><small style="color:inherit">${i===6&&m?'試合':isRest(a)?'休':(mins(a)/60).toFixed(1)+'h'}</small></button>`).join('')}</div>
+  ${sel===6&&m?`<p>日曜は試合です：${m[0]}</p>`:`  <p>${DAYS[sel]}曜　${hm(startMin())}開始・13〜15時は昼休み／使える時間 ${cap(p)/60}時間（残り${(cap(p)-mins(d))/60}時間）</p>
+  ${list||'<p><small>未選択＝完全休養</small></p>'}
+  <button onclick="openMenu()" ${mins(d)>=cap(p)?'disabled':''}>＋ 練習を選ぶ</button>
+`}
+  <p><small>順番の効果：ドリル・ジャンプ→走る ▲1.15／ドリル→ジャンプ ▲1.15／走る→筋トレ ▲1.10／走る→ドリル ▼0.85／筋トレ→走る・跳ぶ ▼0.80（ケガ増）</small></p>
+  <p>監督の評価 <b style="font-size:2rem;color:var(${rank[0][0]==='S'?'--track':'--ink'})">${rank[0]}</b>　伸び×${MULT[rank[0]]}<br><small>${rank[1]}</small></p>
+  <p><small>${marks.map(([n,ok])=>(ok?'✅ ':'⬜ ')+n).join('<br>')}</small></p>
+  <div class="grid"><button onclick="clearPlan()">全部消す</button><button onclick="copyPrev()">前の日をコピー</button><button onclick="keepPlan()">メニュー保存</button><button onclick="usePlan()" ${G.slot?'':'disabled'}>呼び出す</button></div>
+  <h2>疲労の予想</h2>${graph(x.daily)}
+  <p>今週の予想アップ<br>${Object.entries(NAMES).map(([k,n])=>`${n} +${(x.stats[k]-p.stats[k]).toFixed(1)}`).join('／')}</p>
+  <p><button class="main" onclick="goWeek()">1週間スタート</button></p><button onclick="testRun()">試し走り</button>`;
+}
+// 順番の効果 [倍率, 理由]
+function combo(done,c){
+  const has=k=>done.includes(k);
+  if((c==='R'||c==='J')&&has('W'))return [.8,'筋トレの後で脚が重い'];
+  if(c==='R'&&(has('D')||has('J')))return [1.15,'動きを整えてから走る'];
+  if(c==='J'&&has('D'))return [1.15,'ドリルの後でバネが出る'];
+  if(c==='W'&&has('R'))return [1.1,'走った後の筋トレ'];
+  if(c==='D'&&has('R'))return [.85,'疲れてフォームが乱れる'];
+  return [1,''];
+}
+function startMin(){const a=G.p.age;return (a<6||a>=18?10:weekend(G.sel||0)?9:16)*60}
+function hm(t){return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}
+function openMenu(){G.picking=true;render()}
+function closeMenu(){G.picking=false;render()}
+
+function advance(){
+  const p=G.p;
+  p.idle=(p.idle||0)+1;if(p.protein)p.protein--;if(p.age>=6&&p.age<16)G.money=(G.money||0)+1000;if(p.age===5&&p.week===11)G.plan=null;
+  if(++p.week>=12){if(p.age>=29){for(const k in NAMES)p.stats[k]*=.95}p.week=0;p.age++;p.qual=false;p.champ=false;p.log+=`　春が来て${p.age}歳になった。`}
+}
+function auto(){
+  const p=G.p,a=p.age;
+  const days=(a<6?[['k1'],[],['k3'],['k4'],['k2'],[],[]]:[['as','d30'],['sq'],['full'],['mh','rj'],['fly'],['care'],['full']]).map(d=>d.map(k=>[k,len(k)]));
+  while(p.age===a){
+    const m=meet(p);
+    apply(week(p,m?days.slice(0,6):days,false));
+    if(m){p.sunday=true;p.log=`今日は${m[0]}！`;return render()}
+    advance();
+  }
+  p.log=`1年がすぎて${p.age}歳になった。`;render();
+}
+
+// 今週の大会 [名前, 優勝の目安秒, 種類]
+function meet(p){
+  const a=p.age,m=month(p.week);
+  if(a<4)return null;
+  if(a<6)return m===10?['運動会かけっこ',22,'kid']:null;
+  const t=a<12?[['小学生 県大会',7,12.5],['全国小学生大会',9,11.9]]
+    :a<15?[['通信陸上',7,11.2],['全国中学大会（全中）',8,10.7]]
+    :a<18?[['インターハイ県予選',6,10.7],['インターハイ',8,10.2]]:null;
+  if(t){
+    if(m===t[0][1])return [t[0][0],t[0][2],'qual'];
+    if(m===t[1][1]&&p.qual)return [t[1][0],t[1][2],'top'];
+    return null;
+  }
+  if(m===6&&p.best&&p.best<=10.5)return ['日本選手権',10.15,'japan'];
+  if(m===9&&p.champ&&a%2)return ['世界陸上',9.8,'world'];
+  return null;
+}
+
+function setTab(t){G.tab=t;G.picking=false;render()}
+const meter=(label,v,pct,color)=>`<div class="meter"><div class="row"><span>${label}</span><b>${v}</b></div><div class="bar"><i style="width:${Math.max(0,Math.min(100,pct))}%;background:${color}"></i></div></div>`;
+function render(){
+  migrate();
+  if(!G.p.made)return maker();
+  save();
+  const p=G.p,[,label]=stage(p.age),m=meet(p),tab=G.tab||'train',f=p.fatigue;
+  const hero=`<section class="hero"><div class="face">${av({me:1},'',96)}</div><div style="flex:1">
+    <small>第${p.gen}世代・${label}</small><h2>${p.name}　${p.age}歳</h2>
+    <div class="chips"><span>📅 ${month(p.week)}月 ${p.week+1}/12週</span><span>💰 ¥${(G.money||0).toLocaleString()}</span><span>⏱ ${p.best?p.best.toFixed(2)+'秒':'記録なし'}</span></div></div></section>
+  <section class="status">${meter('😵 疲労'+(f>=75?' 危険':''),f,f,f>=75?'#d9363e':f>50?'#f2a900':'var(--field)')}${meter('⚡ キレ',Math.round(p.sharp??50),p.sharp??50,'#2f6fd6')}
+    <div class="meter"><div class="row"><span>⚖️ 体重</span><b>${weight(p).toFixed(1)}kg</b></div><small>${p.age<15?'すくすく成長中':Math.abs(p.dw||0)<=3?'適正':p.dw>0?'重め':'軽め'}</small></div></section>
+  ${m?`<div class="alert">🏁 今週の日曜は <b>${m[0]}</b></div>`:''}`;
+  let body;
+  if(PATHS[p.age]&&p.chosen!==p.age){
+    body=`<section><h2>進路を選ぼう</h2>${PATHS[p.age].map((c,i)=>`<p><button onclick="choose(${i})">${c[0]}<br><small>${c[1]}</small></button></p>`).join('')}</section>`;
+  }else if(p.sunday&&m){
+    body=`<section><h2>日曜日　${m[0]}</h2>${p.injury?`<p>ケガのため出場できません（あと${p.injury}日）</p>`:'<p><button class="main" onclick="startMeet()">出場する</button></p>'}<button onclick="skipMeet()">欠場して休む</button></section>`;
+  }else if(tab==='stats'){
+    body=`<section><h2>能力</h2><p><small>色の棒が今の力、点線が才能の限界（最大100）</small></p>${Object.entries(NAMES).map(([k,n])=>`<div class="row"><span>${n}</span><b>${Math.round(p.stats[k])}<small> / ${p.talent[k]}</small></b></div><div class="bar limit"><i style="width:${p.stats[k]}%"></i><u style="left:${p.talent[k]}%"></u></div>`).join('')}
+      <p><small>進路：${p.path.name}　名声：${p.fame}</small></p></section>`;
+  }else if(tab==='shop')body=shop(p);
+  else if(tab==='family'){
+    body=`<section><h2>家系の記録</h2><p>家の最高記録：${G.record?G.record.toFixed(2)+'秒':'なし'}</p>${G.family.map(x=>`<div>第${x.gen}世代 ${x.name}　${x.best?x.best.toFixed(2)+'秒':'記録なし'}</div>`).join('')}
+      ${(G.titles||[]).map(t=>`<div>🏅 ${t}</div>`).join('')}<p><button onclick="reset(this)">最初からやり直す</button></p></section>`;
+  }else{
+    body=`<section>${p.log?`<details class="log"><summary>直近の出来事</summary>${p.log}</details>`:''}${p.age<32?planner(p,m):'<p>32歳、現役引退の時。次の世代へ夢を託そう。</p>'}
+    <p><button onclick="auto()">この年をおまかせで過ごす</button></p>${p.age>=22?'<p><button class="main" onclick="marry()">お嫁さんを探す</button></p>':''}</section>`;
+  }
+  $('app').innerHTML=hero+`<nav>${[['train','🏃 練習'],['stats','📊 能力'],['shop','🛒 ショップ'],['family','🌳 家系']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${n}</button>`).join('')}</nav>`+body;
+}
+function reset(b){if(b.dataset.ok){newGame();render()}else{b.dataset.ok=1;b.textContent='もう一度押すと全データが消えます'}}
+
+// ラウンド [名前, タイム係数, 組数, 着順通過, タイム通過]
+const ROUNDS=[['予選',1.04,4,3,4],['準決勝',1.02,2,3,2],['決勝',1,1,0,0]];
+const SUR=['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','佐々木','松本','井上','木村'];
+const LANES=[4,5,3,6,2,7,1,8];
+let M=null,R=null,AC=null;
+function startMeet(){
+  const [name,goal,type]=meet(G.p);
+  const field=[...Array(type==='kid'?7:31)].map((_,i)=>({name:SUR[i%16]+' '+pick(SONS),base:goal*rnd(1,1.09)}));
+  M={name,goal,type,round:type==='kid'?2:0,field:[{name:G.p.name,me:true},...field]};heat();
+}
+// 組分け。自分の組を表示する
+function heat(){
+  const r=ROUNDS[M.round],list=[...M.field].sort(()=>Math.random()-.5);
+  M.heats=[...Array(r[2])].map((_,h)=>list.filter((_,i)=>i%r[2]===h));
+  M.my=M.heats.findIndex(h=>h.some(x=>x.me));
+  M.wind=Math.round(rnd(-1.5,2.6)*10)/10;
+  M.heats.forEach(h=>h.forEach((x,i)=>{x.lane=LANES[i];x.dq=false;if(!x.me){x.react=rnd(.12,.22);x.time=x.base*r[1]*rnd(.99,1.015)-M.wind*.03}}));
+  M.run=M.heats[M.my].sort((a,b)=>a.lane-b.lane);
+  const rule=r[3]?`各組${r[3]}着＋タイム上位${r[4]}人が通過`:'1着が優勝';
+  $('app').innerHTML=`<section><h2>${M.name}　${r[0]}</h2><p>第${M.my+1}組／全${r[2]}組　<small>${rule}</small></p>
+  ${M.run.map(x=>`<div class="row"><span>${x.lane}レーン</span><b style="${x.me?'color:var(--track)':''}">${x.name}</b></div>`).join('')}
+  <p><button class="main" onclick="race()">スタート位置へ</button></p></section>`;
+}
+function testRun(){
+  const p=G.p;M={name:'試し走り',type:'test',round:0,wind:0,tension:1,run:[{name:p.name,me:true,lane:4}]};
+  if(p.best)M.run.push({name:'自己ベストの自分',ghost:1,lane:5,react:.15,time:p.best});
+  race();
+}
+function beep(f,len,vol){
+  try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+len);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+len)}catch(e){}
+}
+// 3D：丸い体＋ひざ・ひじの関節。毎フレームなめらかに描く
+let GL=null,anim=0;
+function build3D(){
+  try{
+    if(typeof THREE==='undefined')return null;
+    const box=$('track'),W=box.clientWidth||360,HT=Math.max(170,Math.min(280,(globalThis.innerHeight||700)*.34));
+    if(GL){GL.dispose();GL.forceContextLoss()}
+    GL=new THREE.WebGLRenderer({antialias:true});
+    GL.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1));GL.setSize(W,HT);
+    box.innerHTML='';box.appendChild(GL.domElement);
+    const scene=new THREE.Scene();scene.background=new THREE.Color('#8ecbff');scene.fog=new THREE.Fog('#8ecbff',25,60);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x556655,.9));
+    const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-3,8,6);scene.add(sun);
+    const add=(to,geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:c,shininess:25}));m.position.set(x,y,z);to.add(m);return m};
+    const cube=(to,w,h,d,c,x,y,z)=>add(to,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+    const ball=(to,r,c,x,y,z)=>add(to,new THREE.SphereGeometry(r,16,12),c,x,y,z);
+    const bone=(to,r,len,c)=>{ball(to,r,c,0,0,0);add(to,new THREE.CylinderGeometry(r,r*.8,len,12),c,0,-len/2,0);ball(to,r*.8,c,0,-len,0)};
+    const joint=(to,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);to.add(g);return g};
+    cube(scene,170,.2,9.8,'#b5452f',50,-.1,5.4);cube(scene,170,.1,40,'#2f7d4f',50,-.2,5);
+    for(let i=0;i<9;i++)cube(scene,170,.02,.06,'#ffffff',50,.01,.6+i*1.2);
+    for(let m=0;m<=100;m+=10)cube(scene,m%100?.08:.3,.02,9.6,'#ffffff',m,.02,5.4);
+    for(let i=-12;i<126;i+=4){cube(scene,3.6,2,1,i%8?'#5a6b8c':'#44557a',i,1,-4);for(let j=0;j<4;j++)ball(scene,.22,C[Math.abs(i+j*3)%10],i-1.4+j*.9,2.2,-3.8)}
+    const a=G.p.age,size=Math.min(1,.55+a*.028);
+    // 2Dのドット絵の顔をそのまま3Dの顔に貼る
+    const face=x=>{
+      const [th,lh]=body3(a),hy=48-lh-th-16;
+      const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');
+      g.fillStyle=LOOK.skin[lookOf(x).skin];g.fillRect(0,0,64,64);
+      for(const t of av(x,'',48).matchAll(/x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="([^"]+)"/g)){
+        const [X,Y,w,h]=t.slice(1,5).map(Number);
+        if(Y>=hy&&Y<hy+16){g.fillStyle=t[5];g.fillRect((X-8)*4,(Y-hy)*4,w*4,h*4)}
+      }
+      const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;return tx;
+    };
+    const runners=M.run.map(x=>{
+      const l=lookOf(x),skin=LOOK.skin[l.skin],hair=HC[l.hair],wear=a<3?'#ffffff':C[l.wear],alt=C[(l.wear+5)%10],w=.8+l.build*.22;
+      const root=joint(scene,0,0,x.lane*1.2),hips=joint(root,0,.86,0),body=joint(hips,0,0,0);
+      cube(hips,.27*w,.2,.4*w,C[l.pants],0,0,0);
+      cube(body,.27*w,.56,.42*w,wear,0,.32,0);
+      if(l.design===1)for(const [dx,dz] of[[.14*w,0],[0,.215*w]])cube(body,dz?.08:.02,.56,dz?.02:.08,alt,dx,.32,dz);
+      if(l.design===2)for(const dz of[-.218*w,.218*w])cube(body,.09,.62,.015,alt,0,.32,dz).rotation.z=.45;
+      if(l.design===3)cube(body,.28*w,.26,.43*w,alt,0,.17,0);
+      const head=joint(body,0,.87,0),skinMat=new THREE.MeshPhongMaterial({color:skin});
+      const hm=new THREE.Mesh(new THREE.BoxGeometry(.48,.5,.48),[new THREE.MeshPhongMaterial({map:face(x)}),skinMat,skinMat,skinMat,skinMat,skinMat]);head.add(hm);
+      const hb=(W,H,D,X,Y,Z)=>cube(head,W,H,D,hair,X,Y,Z),s={10:2,11:0,12:3,13:7,14:9,15:2}[l.style]??l.style;
+      if(s===4)hb(.49,.04,.49,0,.26,0);
+      else if(s===5){hb(.46,.2,.1,0,.34,0)}
+      else if(s===8)hb(.66,.42,.72,-.08,.32,0);
+      else{
+        hb(.52,s===2?.2:.12,.52,0,s===2?.24:.28,0);
+        hb(.07,s===3?.7:s===2?.4:.3,.52,-.25,s===3?-.07:s===2?.07:.13,0);
+        for(const z of[-.25,.25])hb(.28,s===3?.6:s===2?.3:.16,.03,-.1,s===3?-.04:s===2?.1:.18,z);
+      }
+      if(s===1)for(const X of[-.15,.02,.18])for(const Z of[-.13,.13])add(head,new THREE.ConeGeometry(.09,.24,4),hair,X,.44,Z);
+      if(s===6){hb(.07,.24,.07,-.1,.42,.1).rotation.z=.6;hb(.07,.18,.07,.08,.4,-.12).rotation.x=.7}
+      if(s===7)hb(.5,.09,.3,.02,.37,-.09);
+      if(s===9){hb(.14,.14,.16,-.33,.16,0);hb(.12,.42,.14,-.43,-.04,0).rotation.z=-.45}
+      if(l.acc===3){cube(head,.54,.08,.54,'#e23b3b',0,.15,0);cube(head,.3,.06,.05,'#e23b3b',-.4,.09,.1).rotation.z=.4}
+      if(l.acc===1||l.acc===2)for(const z of[-.25,.25])cube(head,.34,.03,.02,'#222222',.08,.02,z);
+      const limb=(to,W,len,c)=>cube(to,W,len+.04,W,c,0,-len/2,0);
+      const legs=[-.12,.12].map(z=>{const h=joint(hips,0,0,z*w);limb(h,.16*w,.4,skin);cube(h,.18*w,.18,.18*w,C[l.pants],0,-.07,0);const k=joint(h,0,-.4,0);limb(k,.13*w,.4,skin);cube(k,.3,.11,.15,C[l.shoes],.07,-.43,0);return{h,k}});
+      const arms=[-1,1].map(z=>{const sh=joint(body,0,.53,z*(.21*w+.07));limb(sh,.12*w,.28,skin);cube(sh,.14*w,.14,.14*w,wear,0,-.04,0);const e=joint(sh,0,-.28,0);limb(e,.1*w,.27,skin);return{s:sh,e}});
+      if(x.me)add(root,new THREE.ConeGeometry(.16,.3,4),'#ffd23f',0,2.6,0).rotation.x=Math.PI;
+      add(root,new THREE.CircleGeometry(.35,20),'#5e2418',0,.03,0).rotation.x=-Math.PI/2;
+      root.scale.setScalar(size);
+      return{x,root,hips,body,head,legs,arms,d:0,c:0,run:0};
+    });
+    const cam=new THREE.PerspectiveCamera(45,W/HT,.1,200);
+    let dist=()=>0,set=false,cx=0,last=0;const id=++anim,mix=(u,v,t)=>u+(v-u)*t;
+    const frame=now=>{
+      const k=Math.min(1,Math.max(0,now-last)/120);last=now;
+      let mx=0,mz=5.4;
+      runners.forEach(o=>{
+        const d=dist(o.x);
+        o.c=mix(o.c,set?Math.max(0,1-d/14):0,k);o.run=mix(o.run,d>.05&&d<101?1:0,k);
+        const c=o.c,m=o.run*(1-c*.4),f=d*2+o.x.lane,breathe=Math.sin(now/400+o.x.lane)*.015;
+        o.root.position.x=d;
+        o.hips.position.y=.86-c*.3+m*Math.abs(Math.cos(f))*.09+breathe;
+        o.body.rotation.z=-c*1.2-m*.22;o.body.rotation.y=Math.sin(f)*.18*m;o.head.rotation.z=c*.8+m*.12;
+        o.legs.forEach((g,i)=>{const q=f+i*Math.PI;
+          g.h.rotation.z=mix(m*(.2+.9*Math.sin(q)),i?.2:1.3,c);
+          g.k.rotation.z=mix(-m*(.25+1.5*Math.max(0,Math.cos(q))),i?-1:-1.9,c)});
+        o.arms.forEach((g,i)=>{const q=f+i*Math.PI;g.s.rotation.z=mix(-m*1.15*Math.sin(q),1.2,c);g.e.rotation.z=mix(.15+m*1.35,0,c)});
+        if(a<2){
+          o.hips.position.y=.42+breathe;o.body.rotation.z=-1.45;o.head.rotation.z=1.4;
+          o.legs.forEach((g,i)=>{g.h.rotation.z=.1+m*.45*Math.sin(f+i*Math.PI);g.k.rotation.z=-1.6});
+          o.arms.forEach((g,i)=>{g.s.rotation.z=1.45-m*.45*Math.sin(f+i*Math.PI);g.e.rotation.z=0});
+        }
+        if(o.x.me){mx=d;mz=o.root.position.z}
+      });
+      cx=mix(cx,mx,Math.min(1,k*1.5));
+      cam.position.set(cx+3.8,2.5,mz+5.4);cam.lookAt(cx-1,.95,mz-.8);GL.render(scene,cam);
+    };
+    const tick=now=>{if(id!==anim||GL.domElement.isConnected!==true)return;frame(now);requestAnimationFrame(tick)};
+    frame(0);requestAnimationFrame(tick);
+    return(fn,s)=>{dist=fn;set=s||set};
+  }catch(e){console.warn(e);return null}
+}
+
+function race(){
+  const p=G.p,icon=stage(p.age)[0];
+  $('app').innerHTML=`<section><div class="row"><b>${M.name} ${ROUNDS[M.round][0]}</b><small>風 ${M.wind>0?'+':''}${M.wind.toFixed(1)}m</small></div>
+  <div id="call">On your marks<br><small>位置について</small></div>
+  <div id="track">${M.run.map(x=>`<div class="ln${x.me?' mine':''}"><small>${x.lane} ${x.name}</small><span id="r${x.lane}">${av(x,'set',34)}</span></div>`).join('')}</div>
+  <div id="pad"><div class="row"><small id="hit">針が左端の色なら左足、右端なら右足（黄色はPERFECT）</small><small id="dist">100m</small></div>
+  <div id="gauge"><i id="zl"></i><i id="zr"></i><b id="needle"></b></div><small>緊張度：${'★'.repeat(M.tension)}（大きい大会・上のラウンドほど緑が狭くなる）</small>
+  <div class="grid"><button class="tap" onpointerdown="tap('L')">左足</button><button class="tap" onpointerdown="tap('R')">右足</button></div></div><div style="height:220px"></div></section>`;
+  M.tension={test:1,kid:1,qual:2,top:3,japan:4,world:5}[M.type];
+  if(M.type!=='test'&&(p.idle||0)>=4)M.tension++;
+  const zone=Math.max(.08,.27-M.tension*.03-M.round*.015+Math.min(.05,p.stats.t/1500));
+  M.tension=Math.min(5,M.tension+(M.round===2?1:0));
+  const r=R={dist:0,go:false,start:0,prev:0,react:null,zone,pos:0,dir:1,m:.6,combo:0,used:false,timers:[]};
+  document.querySelector('#gauge+small').textContent=`緊張度：${'★'.repeat(M.tension)}（大きい大会・上のラウンドほど緑が狭くなる）`;
+  $('zl').style.cssText=`left:0;width:${zone*100}%`;$('zr').style.cssText=`right:0;width:${zone*100}%`;
+  r.draw=build3D();if(r.draw)r.draw(()=>0,false);
+  beep(330,.15,.05);
+  r.timers=[setTimeout(()=>{$('call').innerHTML='Set<br><small>用意…（まだ押さない）</small>';r.set=true;beep(440,.15,.05);if(r.draw)r.draw(()=>0,true)},2200),
+    setTimeout(()=>{r.go=true;r.start=r.prev=performance.now();$('call').textContent='💥 パン！';beep(120,.4,.3);if(!r.draw)M.run.forEach(x=>$('r'+x.lane).innerHTML=av(x,'run',34));requestAnimationFrame(loop)},3700+Math.random()*1500)];
+}
+function tap(side){
+  const r=R;if(!r)return;
+  if(!r.go){if(r.set)falseStart();return}
+  if(r.react===null){r.react=(performance.now()-r.start)/1000;if(r.react<.1)return falseStart();$('call').textContent=`反応 ${r.react.toFixed(3)}秒`;return}
+  const good=!r.used&&(side==='L'?r.pos<=r.zone:r.pos>=1-r.zone);
+  const best=good&&(side==='L'?r.pos<=r.zone/2:r.pos>=1-r.zone/2);
+  r.combo=good?r.combo+1:0;
+  r.m=Math.max(0,Math.min(1,r.m+(best?.22:good?.12:-.2)));
+  if(good)r.used=true;
+  $('hit').textContent=(best?'PERFECT！':good?'GOOD':'ミス…')+(r.combo>1?` ${r.combo}コンボ`:'');
+}
+function falseStart(){
+  R.timers.forEach(clearTimeout);R=null;beep(200,.8,.2);
+  if(M.type==='test'){$('app').innerHTML='<section><p>フライング！ 試し走りなので週は進みません。</p><button class="main" onclick="render()">戻る</button></section>';return}
+  M.run.find(x=>x.me).dq=true;
+  exit(`不正スタート（フライング）で失格…。`);
+}
+addEventListener('keydown',e=>{if(!e.repeat){if(e.key==='ArrowLeft')tap('L');if(e.key==='ArrowRight')tap('R')}});
+// 加速を含んだライバルの位置
+function pos(x,t){
+  const u=Math.max(0,t-x.react),T=x.time-x.react;
+  const f=v=>v-(1-Math.exp(-v));
+  return 100*f(u)/f(T);
+}
+const SPIKES=[['運動靴','効果なし',0],['スタート型','前半+2%・後半-1%',12000],['伸び型','前半-1%・後半+2%',12000],['万能型','全体+1%',18000]];
+function setSpike(i){
+  const p=G.p,own=p.own=p.own||[0];
+  if(!own.includes(i)){if(G.money<SPIKES[i][2])return;G.money-=SPIKES[i][2];own.push(i)}
+  p.spike=i;render();
+}
+function buy(id){
+  const p=G.p,price={protein:4000,massage:5000}[id];if(G.money<price)return;G.money-=price;
+  if(id==='protein')p.protein=(p.protein||0)+4;else p.fatigue=Math.max(0,p.fatigue-30);
+  render();
+}
+function shop(p){
+  if(p.age<6)return '<section><h2>ショップ</h2><p>6歳になると利用できます。</p></section>';
+  const item=(name,desc,label,on,ok)=>`<div class="item"><div><b>${name}</b><br><small>${desc}</small></div><button onclick="${on}" ${ok?'':'disabled'}>${label}</button></div>`;
+  return `<section><h2>スパイク</h2>${SPIKES.map(([n,d,c],i)=>{const own=(p.own||[0]).includes(i),use=(p.spike||0)===i;return item(n,d,use?'使用中':own?'はく':'¥'+c.toLocaleString(),`setSpike(${i})`,!use&&(own||G.money>=c))}).join('')}
+  <h2>サプリ・ケア</h2>${item('プロテイン',`4週間、筋力と反発の伸び×1.15（残り${p.protein||0}週）`,'¥4,000',"buy('protein')",G.money>=4000)}${item('プロのマッサージ','その場で疲労-30','¥5,000',"buy('massage')",G.money>=5000&&p.fatigue>0)}
+  <p><small>お金は16歳からのアルバイト、大会の賞金、小中学生のお小遣いで増えます。</small></p></section>`;
+}
+function cond(d){
+  const p=G.p,w=p.age>=15?p.dw||0:0,over=Math.max(0,w-3),under=Math.max(0,-3-w),sp=p.age>=6?p.spike||0:0;
+  let k=1+((p.sharp??50)-50)/50*.015-over*.0047-under*.006;
+  if(d>60)k*=1-Math.max(0,60-p.stats.s)/60*.04*(d-60)/40*(1+over*.06);
+  if(sp===3)k*=1.01;
+  else if(sp)k*=(d<40)===(sp===1)?1.02:d<40||d>60?.99:1;
+  return k;
+}
+function loop(now){
+  const r=R;if(!r)return;
+  const dt=Math.max(0,now-r.prev)/1000,t=(now-r.start)/1000;r.prev=now;
+  const before=r.pos<.5;
+  r.pos+=r.dir*dt/(.6-.18*r.m);
+  if(r.pos>=1){r.pos=1;r.dir=-1}else if(r.pos<=0){r.pos=0;r.dir=1}
+  if((r.pos<.5)!==before)r.used=false;
+  r.m=Math.max(0,r.m-dt*.1);
+  const f=.62+.4*r.m+Math.min(r.combo,20)*.002;
+  let v=0;
+  if(r.react!==null){v=100/(baseTime(G.p)-1.15)*f*(1-Math.exp(-(t-r.react)))*(1-G.p.fatigue/1000)*(1+M.wind*.003)*cond(r.dist);r.dist+=v*dt}
+  if(r.react===null&&t>2)$('call').textContent='左足か右足を押してスタート！';
+  if(r.draw)r.draw(x=>Math.min(103,x.me?r.dist:pos(x,t)),false);
+  else M.run.forEach(x=>$('r'+x.lane).style.left=`calc((100% - 30px) * ${Math.min(100,x.me?r.dist:pos(x,t))/100})`);
+  $('needle').style.left=`calc((100% - 6px) * ${r.pos})`;
+  $('dist').textContent=`残り${Math.max(0,100-r.dist).toFixed(0)}m`;
+  if(r.dist<100&&t<40)return requestAnimationFrame(loop);
+  const me=M.run.find(x=>x.me);
+  me.react=r.react??t;me.time=r.dist<100?40:t-(r.dist-100)/v;
+  me.time-=r.m*.03;
+  R=null;finish();
+}
+function finish(){
+  const p=G.p,r=ROUNDS[M.round],me=M.run.find(x=>x.me),byTime=(a,b)=>a.time-b.time;
+  if(M.type==='test'){$('app').innerHTML=`<section><p>試し走り：${me.time.toFixed(2)}秒（反応 ${me.react.toFixed(3)}秒）</p><button class="main" onclick="render()">戻る</button></section>`;return}
+  if(M.wind<=2){if(!p.best||me.time<p.best)p.best=me.time;if(!G.record||me.time<G.record)G.record=me.time}
+  M.heats.forEach(h=>h.sort(byTime).forEach(x=>x.mark=''));
+  if(r[3]){
+    M.heats.forEach(h=>h.slice(0,r[3]).forEach(x=>x.mark='Q'));
+    M.heats.flatMap(h=>h.slice(r[3])).sort(byTime).slice(0,r[4]).forEach(x=>x.mark='q');
+  }
+  const run=M.heats[M.my],rank=run.indexOf(me)+1;
+  const table=`<div class="row"><b>${r[0]} 第${M.my+1}組</b><small>風 ${M.wind.toFixed(1)}m${M.wind>2?'（追い風参考）':''}</small></div>
+  ${run.map((x,i)=>`<div class="row" style="${x.me?'color:var(--track);font-weight:700':''}"><span>${i+1}着 ${x.name}</span><span>${x.time.toFixed(2)} ${x.mark}</span></div>`).join('')}
+  <small>反応時間 ${me.react.toFixed(3)}秒${r[3]?'／Q＝着順で通過、q＝タイムで通過':''}</small>`;
+  if(r[3]&&me.mark){
+    M.field=M.heats.flat().filter(x=>x.mark);M.round++;
+    save();
+    $('app').innerHTML=`<section>${table}<p><button class="main" onclick="heat()">${ROUNDS[M.round][0]}へ進む</button></p></section>`;
+    return;
+  }
+  let msg=`${M.name}${r[0]}：${me.time.toFixed(2)}秒で${rank}着。`;
+  if(!r[3]){
+    if(rank===1){msg+='🏆優勝！';title(M.name+' 優勝');G.money+={kid:500,qual:3000,top:10000,japan:300000,world:3000000}[M.type];p.fame+={kid:1,qual:2,top:6,japan:12,world:30}[M.type];if(M.type==='japan')p.champ=true}
+    if(M.type==='qual'&&rank<=3){p.qual=true;msg+='全国大会の出場権を獲得！'}
+  }else msg+='予選敗退…。'.replace('予選',r[0]);
+  exit(msg,table);
+}
+function exit(msg,table=''){
+  const p=G.p;p.idle=0;p.sunday=false;p.fatigue=Math.min(100,p.fatigue+15);p.log=msg;advance();save();
+  $('app').innerHTML=`<section>${table}<p>${msg}</p><button class="main" onclick="render()">戻る</button></section>`;
+}
+
+function brideLook(){
+  return {...newLook(),style:pick([2,3,9,10,14,15]),brow:0,mouth:pick([0,2,5]),acc:pick([0,0,4,6]),build:pick([0,1]),wear:pick([1,3,4,7,8])};
+}
+function marry(){
+  const p=G.p;
+  G.brides=G.brides&&G.brides.for===p.gen?G.brides:{for:p.gen,list:[0,1,2].map(()=>{
+    const t={};for(const k in NAMES)t[k]=Math.min(100,Math.round(rnd(55,75)+p.gen*2+Math.min(p.fame,60)*.3));
+    return {name:pick(BRIDES),talent:t};
+  })};
+  G.brides.list.forEach(b=>b.look=b.look||brideLook());
+  save();
+  $('app').innerHTML=`<section><h2>お嫁さん選び</h2><p><small>大会で優勝して名声を上げるほど、才能の高い相手と出会える。</small></p>
+  ${G.brides.list.map((b,i)=>`<p><button onclick="birth(${i})">${av({girl:1,look:b.look,age:22},'',110)}<br>${b.name}さん<br><small>${Object.entries(NAMES).map(([k,n])=>n+b.talent[k]).join('／')}</small></button></p>`).join('')}
+  <button onclick="render()">まだ競技に集中する</button></section>`;
+}
+function birth(i){
+  const p=G.p,b=G.brides.list[i],t={};
+  for(const k in NAMES)t[k]=Math.min(100,Math.round((p.talent[k]+b.talent[k])/2+rnd(-3,8)));
+  G.family.push({gen:p.gen,name:p.name,best:p.best});
+  G.p=child(t,p.gen+1,power(p)*.05);
+  G.p.log=`${p.name}と${b.name}さんに男の子が生まれた！両親の才能を受け継いでいる。`;
+  delete G.brides;G.p.look={...p.look};for(const k in LOOK){const r=Math.random();if(r<.4&&k!=='style')G.p.look[k]=b.look[k];else if(r>.8)G.p.look[k]=Math.floor(Math.random()*LOOK[k].length)}
+  G.p.mom={name:b.name,look:b.look};G.plan=null;
+  render();
+}
+addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preventDefault()});
+load();render();
+</script>
+</body>
+</html>
